@@ -4,10 +4,13 @@ import jakarta.persistence.*;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 
 @Entity
@@ -15,6 +18,8 @@ import java.util.Objects;
         @Index(name = "idx_usuario_email", columnList = "email"),
         @Index(name = "idx_usuario_nombre", columnList = "nombre")
 })
+@Getter
+@Setter
 public class Usuario {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -44,6 +49,24 @@ public class Usuario {
     @Column(name = "fecha_actualizacion")
     private LocalDateTime fechaActualizacion;
 
+    // Relación OneToOne con Perfil (lado propietario)
+    @OneToOne(cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    @JoinColumn(name = "perfil_id", referencedColumnName = "id")
+    private Perfil perfil;
+
+    // Relación OneToMany con Pedido
+    @OneToMany(mappedBy = "usuario", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<Pedido> pedidos = new ArrayList<>();
+
+    // Relación ManyToMany con Rol (lado propietario)
+    @ManyToMany(cascade = {CascadeType.PERSIST, CascadeType.MERGE})
+    @JoinTable(
+            name = "usuario_rol",
+            joinColumns = @JoinColumn(name = "usuario_id"),
+            inverseJoinColumns = @JoinColumn(name = "rol_id")
+    )
+    private List<Rol> roles = new ArrayList<>();
+
     // Constructores
     public Usuario() {}
 
@@ -56,63 +79,29 @@ public class Usuario {
         this.nombre = nombre;
         this.email = email;
         this.telefono = telefono;
+        this.pedidos = new ArrayList<>();
+        this.roles = new ArrayList<>();
     }
 
-    // Getters y Setters
-    public Long getId() {
-        return id;
+    // Métodos auxiliares para gestionar las relaciones
+    public void addPedido(Pedido pedido) {
+        pedidos.add(pedido);
+        pedido.setUsuario(this);
     }
 
-    public void setId(Long id) {
-        this.id = id;
+    public void removePedido(Pedido pedido) {
+        pedidos.remove(pedido);
+        pedido.setUsuario(null);
     }
 
-    public String getNombre() {
-        return nombre;
+    public void addRol(Rol rol) {
+        roles.add(rol);
+        rol.getUsuarios().add(this);
     }
 
-    public void setNombre(String nombre) {
-        this.nombre = nombre;
-    }
-
-    public String getEmail() {
-        return email;
-    }
-
-    public void setEmail(String email) {
-        this.email = email;
-    }
-
-    public String getTelefono() {
-        return telefono;
-    }
-
-    public void setTelefono(String telefono) {
-        this.telefono = telefono;
-    }
-
-    public Boolean getActivo() {
-        return activo;
-    }
-
-    public void setActivo(Boolean activo) {
-        this.activo = activo;
-    }
-
-    public LocalDateTime getFechaCreacion() {
-        return fechaCreacion;
-    }
-
-    public void setFechaCreacion(LocalDateTime fechaCreacion) {
-        this.fechaCreacion = fechaCreacion;
-    }
-
-    public LocalDateTime getFechaActualizacion() {
-        return fechaActualizacion;
-    }
-
-    public void setFechaActualizacion(LocalDateTime fechaActualizacion) {
-        this.fechaActualizacion = fechaActualizacion;
+    public void removeRol(Rol rol) {
+        roles.remove(rol);
+        rol.getUsuarios().remove(this);
     }
 
     // equals, hashCode y toString

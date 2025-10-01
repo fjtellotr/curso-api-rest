@@ -1,5 +1,7 @@
 package idat.pe.mi_proyecto.controller;
 
+import idat.pe.mi_proyecto.dto.response.ApiResponse;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -9,7 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class ProductoController {
 
     @GetMapping
-    public String getProductos() {
-        return "Lista de productos";
+    public ResponseEntity<ApiResponse<String>> getProductos() {
+        return ResponseEntity.ok(ApiResponse.success("Lista de productos obtenida", "Lista de productos"));
     }
 }
